@@ -1,0 +1,6 @@
+{
+  "name": "Чистый Спорт",
+  "description": "Приложение для просмотра футбола и боев (ММА, бокс) без рекламы, баннеров и ставок.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
