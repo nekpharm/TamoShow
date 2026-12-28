@@ -14,11 +14,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SportsScore
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SportsScore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -46,21 +44,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.model.AudioTrack
-import com.example.model.VideoQuality
 import com.example.ui.SportsViewModel
-import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LiveTvScreen
 import com.example.ui.screens.SavedScreen
-import com.example.ui.screens.ScheduleScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.WatchScreen
 import com.example.ui.theme.CleanSportTheme
 
 object AppRoutes {
     const val ROUTE_LIVE_TV = "live_tv"
-    const val ROUTE_HOME = "home"
-    const val ROUTE_SCHEDULE = "schedule"
     const val ROUTE_SAVED = "saved"
     const val ROUTE_SETTINGS = "settings"
     const val ROUTE_WATCH = "watch"
@@ -76,15 +68,9 @@ private data class NavTab(
 private val mainTabs = listOf(
     NavTab(
         route = AppRoutes.ROUTE_LIVE_TV,
-        label = "ТВ-эфир",
+        label = "Эфир",
         selectedIcon = Icons.Filled.LiveTv,
         unselectedIcon = Icons.Outlined.LiveTv
-    ),
-    NavTab(
-        route = AppRoutes.ROUTE_HOME,
-        label = "Матчи",
-        selectedIcon = Icons.Filled.SportsScore,
-        unselectedIcon = Icons.Outlined.SportsScore
     ),
     NavTab(
         route = AppRoutes.ROUTE_SAVED,
@@ -152,8 +138,7 @@ fun CleanSportApp(viewModel: SportsViewModel = viewModel()) {
                             tonalElevation = 2.dp
                         ) {
                             mainTabs.forEach { tab ->
-                                val selected = currentRoute == tab.route ||
-                                    (tab.route == AppRoutes.ROUTE_HOME && currentRoute == AppRoutes.ROUTE_SCHEDULE)
+                                val selected = currentRoute == tab.route
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateTab(tab.route) },
@@ -194,8 +179,7 @@ fun CleanSportApp(viewModel: SportsViewModel = viewModel()) {
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
                             mainTabs.forEach { tab ->
-                                val selected = currentRoute == tab.route ||
-                                    (tab.route == AppRoutes.ROUTE_HOME && currentRoute == AppRoutes.ROUTE_SCHEDULE)
+                                val selected = currentRoute == tab.route
                                 NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateTab(tab.route) },
@@ -233,51 +217,15 @@ fun CleanSportApp(viewModel: SportsViewModel = viewModel()) {
                                 onSelectChannelCategory = viewModel::selectChannelCategory,
                                 onSearchChange = viewModel::updateChannelSearch,
                                 onRefresh = { viewModel.loadLiveChannels(showToast = true) },
+                                onSelectPreset = viewModel::selectPlaylistPreset,
                                 onUpdatePlaylistUrl = viewModel::updatePlaylistUrl,
                                 onResetPlaylist = viewModel::resetDefaultPlaylist
-                            )
-                        }
-
-                        composable(AppRoutes.ROUTE_HOME) {
-                            HomeScreen(
-                                uiState = uiState,
-                                onSelectCategory = viewModel::selectCategory,
-                                onSearchToggle = viewModel::setSearchActive,
-                                onSearchQueryChange = viewModel::updateSearchQuery,
-                                onToggleSpoilerFree = viewModel::toggleSpoilerFree,
-                                onEventClick = { event ->
-                                    viewModel.openEvent(event)
-                                    navController.navigate(AppRoutes.ROUTE_WATCH)
-                                },
-                                onToggleFavorite = viewModel::toggleFavorite,
-                                onToggleReminder = viewModel::toggleReminder,
-                                onRevealSpoiler = viewModel::revealSpoiler,
-                                onOpenSchedule = { navController.navigate(AppRoutes.ROUTE_SCHEDULE) }
-                            )
-                        }
-
-                        composable(AppRoutes.ROUTE_SCHEDULE) {
-                            ScheduleScreen(
-                                uiState = uiState,
-                                onSelectCategory = viewModel::selectCategory,
-                                onSelectDateGroup = viewModel::selectDateGroup,
-                                onEventClick = { event ->
-                                    viewModel.openEvent(event)
-                                    navController.navigate(AppRoutes.ROUTE_WATCH)
-                                },
-                                onToggleFavorite = viewModel::toggleFavorite,
-                                onToggleReminder = viewModel::toggleReminder,
-                                onRevealSpoiler = viewModel::revealSpoiler
                             )
                         }
 
                         composable(AppRoutes.ROUTE_SAVED) {
                             SavedScreen(
                                 uiState = uiState,
-                                onEventClick = { event ->
-                                    viewModel.openEvent(event)
-                                    navController.navigate(AppRoutes.ROUTE_WATCH)
-                                },
                                 onChannelClick = { channel ->
                                     viewModel.openLiveChannel(channel)
                                     navController.navigate(AppRoutes.ROUTE_WATCH)
@@ -288,20 +236,16 @@ fun CleanSportApp(viewModel: SportsViewModel = viewModel()) {
                                     navController.navigate(AppRoutes.ROUTE_WATCH)
                                 },
                                 onAddCustomStream = viewModel::addCustomStream,
-                                onRemoveCustomStream = viewModel::removeCustomStream,
-                                onToggleFavorite = viewModel::toggleFavorite,
-                                onToggleReminder = viewModel::toggleReminder,
-                                onRevealSpoiler = viewModel::revealSpoiler
+                                onRemoveCustomStream = viewModel::removeCustomStream
                             )
                         }
 
                         composable(AppRoutes.ROUTE_SETTINGS) {
                             SettingsScreen(
                                 uiState = uiState,
-                                onToggleSpoilerFree = viewModel::toggleSpoilerFree,
                                 onToggleDarkTheme = viewModel::setDarkTheme,
-                                onSelectQuality = viewModel::setVideoQuality,
-                                onSelectAudio = viewModel::setAudioTrack
+                                onUpdatePlaylistUrl = viewModel::updatePlaylistUrl,
+                                onResetPlaylist = viewModel::resetDefaultPlaylist
                             )
                         }
 
@@ -312,27 +256,9 @@ fun CleanSportApp(viewModel: SportsViewModel = viewModel()) {
                                     viewModel.closePlayer()
                                     navController.popBackStack()
                                 },
-                                onTogglePlayPause = viewModel::togglePlayPause,
-                                onSeek = viewModel::seekTo,
-                                onSkipDelta = viewModel::skipDelta,
-                                onSelectAngle = viewModel::setCameraAngle,
-                                onCycleAudio = {
-                                    val entries = AudioTrack.entries
-                                    val next = entries[(entries.indexOf(uiState.preferences.audioTrack) + 1) % entries.size]
-                                    viewModel.setAudioTrack(next)
-                                },
-                                onCycleQuality = {
-                                    val entries = VideoQuality.entries
-                                    val next = entries[(entries.indexOf(uiState.preferences.quality) + 1) % entries.size]
-                                    viewModel.setVideoQuality(next)
-                                },
                                 onToggleFullscreen = {
                                     viewModel.setFullscreen(!uiState.player.isFullscreen)
                                 },
-                                onToggleFavorite = viewModel::toggleFavorite,
-                                onToggleReminder = viewModel::toggleReminder,
-                                onToggleSpoilerFree = viewModel::toggleSpoilerFree,
-                                onRevealSpoiler = viewModel::revealSpoiler,
                                 onOpenLiveChannel = viewModel::openLiveChannel,
                                 onToggleFavoriteChannel = viewModel::toggleFavoriteChannel,
                                 onZapChannel = viewModel::playAdjacentChannel

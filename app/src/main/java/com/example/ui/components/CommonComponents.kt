@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shield
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.model.EventStatus
 import com.example.model.MatchStat
 import com.example.model.SportCategory
@@ -541,7 +543,11 @@ fun SportEventCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    TeamMonogramBadge(short = event.homeShort, accent = accent)
+                    TeamMonogramBadge(
+                        short = event.homeShort,
+                        accent = accent,
+                        logoUrl = event.homeLogoUrl
+                    )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = event.homeName,
@@ -680,6 +686,7 @@ fun SportEventCard(
 fun TeamMonogramBadge(
     short: String,
     accent: Color,
+    logoUrl: String? = null,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -689,11 +696,22 @@ fun TeamMonogramBadge(
             .background(accent.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = short.take(3),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-            color = accent
-        )
+        if (!logoUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = logoUrl,
+                contentDescription = short,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(6.dp)
+            )
+        } else {
+            Text(
+                text = short.take(3),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = accent
+            )
+        }
     }
 }
 
@@ -751,6 +769,52 @@ fun StatComparisonBar(
                     .weight(right)
                     .fillMaxSize()
                     .background(awayAccent.copy(alpha = 0.72f))
+            )
+        }
+    }
+}
+
+@Composable
+fun EmptyFilterCard(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, SportTheme.colors.subtleBorder)
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            AsyncSportImage(
+                resId = R.drawable.img_stadium_empty_1798474929459,
+                contentDescription = "Пустой стадион",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .clip(RoundedCornerShape(14.dp))
+            )
+            Icon(
+                imageVector = Icons.Filled.LiveTv,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
     }

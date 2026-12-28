@@ -83,11 +83,10 @@ data class CustomStream(
 )
 
 enum class ChannelCategory(val label: String) {
-    ALL("Все каналы"),
+    ALL("Все"),
     FOOTBALL("Футбол"),
-    COMBAT("Бои / ММА"),
-    EXTREME("Экстрим"),
-    RUSSIAN("Русские")
+    CIS("СНГ / ТВ"),
+    COMBAT("Бои / ММА")
 }
 
 data class LiveChannel(
@@ -98,7 +97,15 @@ data class LiveChannel(
     val streamUrl: String,
     val category: ChannelCategory,
     val isFeatured: Boolean = false,
-    val description: String = "Прямой открытый эфир"
+    val description: String = "Прямой открытый эфир",
+    val sourceTag: String = ""
+)
+
+data class PlaylistPreset(
+    val id: String,
+    val title: String,
+    val description: String,
+    val url: String
 )
 
 data class SportEvent(
@@ -128,5 +135,10 @@ data class SportEvent(
     val stats: List<MatchStat>,
     val fightCard: List<FightCardItem> = emptyList(),
     val summaryNote: String,
-    val replayOutcome: String = ""
+    val replayOutcome: String = "",
+    val homeLogoUrl: String? = null,
+    val awayLogoUrl: String? = null,
+    val isRealLiveData: Boolean = false,
+    val leagueSlug: String? = null,
+    val rawEventId: String? = null
 )

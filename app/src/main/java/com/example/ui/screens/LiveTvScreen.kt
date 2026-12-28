@@ -69,6 +69,7 @@ import com.example.model.LiveChannel
 import com.example.ui.SportsUiState
 import com.example.ui.components.AsyncSportImage
 import com.example.ui.components.CleanGuaranteePill
+import com.example.ui.components.EmptyFilterCard
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.SportTheme
 
@@ -80,6 +81,7 @@ fun LiveTvScreen(
     onSelectChannelCategory: (ChannelCategory) -> Unit,
     onSearchChange: (String) -> Unit,
     onRefresh: () -> Unit,
+    onSelectPreset: (String) -> Unit,
     onUpdatePlaylistUrl: (String) -> Boolean,
     onResetPlaylist: () -> Unit,
     modifier: Modifier = Modifier
@@ -158,7 +160,7 @@ fun LiveTvScreen(
                 OutlinedTextField(
                     value = liveTv.searchQuery,
                     onValueChange = onSearchChange,
-                    placeholder = { Text("Поиск канала (футбол, бокс, Red Bull...)") },
+                    placeholder = { Text("Поиск канала (FIFA, Real Madrid, Варзиш, Qazsport...)") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     leadingIcon = {
@@ -191,6 +193,53 @@ fun LiveTvScreen(
                 )
             }
 
+            // Quick Source Presets Row (СНГ + Спорт, Только спорт, TJ, KZ, Русские)
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    com.example.data.M3uPlaylistRepository.presets.forEach { preset ->
+                        val active = uiState.preferences.playlistUrl == preset.url
+                        Surface(
+                            modifier = Modifier
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { onSelectPreset(preset.url) }
+                                .testTag("preset_chip_${preset.id}"),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (active) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (active) MaterialTheme.colorScheme.primary else SportTheme.colors.subtleBorder
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = preset.title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (active) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Category chips
             item {
                 Row(
@@ -204,9 +253,8 @@ fun LiveTvScreen(
                         val selected = liveTv.selectedCategory == cat
                         val accent = when (cat) {
                             ChannelCategory.FOOTBALL -> SportTheme.colors.football
+                            ChannelCategory.CIS -> SportTheme.colors.info
                             ChannelCategory.COMBAT -> SportTheme.colors.combat
-                            ChannelCategory.EXTREME -> SportTheme.colors.gold
-                            ChannelCategory.RUSSIAN -> SportTheme.colors.info
                             ChannelCategory.ALL -> MaterialTheme.colorScheme.primary
                         }
                         Surface(
@@ -366,8 +414,8 @@ private fun HeroLiveChannelCard(
     val coverRes = when (channel.category) {
         ChannelCategory.FOOTBALL -> R.drawable.img_football_hero_1798474927199
         ChannelCategory.COMBAT -> R.drawable.img_mma_hero_1798474927595
-        ChannelCategory.EXTREME -> R.drawable.img_boxing_card_1798474928171
-        else -> R.drawable.img_football_hero_1798474927199
+        ChannelCategory.CIS -> R.drawable.img_stadium_empty_1798474929459
+        ChannelCategory.ALL -> R.drawable.img_football_hero_1798474927199
     }
 
     Surface(
@@ -488,9 +536,8 @@ fun LiveChannelRowCard(
 ) {
     val accent = when (channel.category) {
         ChannelCategory.FOOTBALL -> SportTheme.colors.football
+        ChannelCategory.CIS -> SportTheme.colors.info
         ChannelCategory.COMBAT -> SportTheme.colors.combat
-        ChannelCategory.EXTREME -> SportTheme.colors.gold
-        ChannelCategory.RUSSIAN -> SportTheme.colors.info
         ChannelCategory.ALL -> MaterialTheme.colorScheme.primary
     }
 
@@ -577,7 +624,9 @@ private fun PlaylistUrlDialog(
     onSave: (String) -> Unit,
     onResetDefault: () -> Unit
 ) {
-    var input by remember(currentUrl) { mutableStateOf(currentUrl) }
+    var input by remember(currentUrl) {
+        mutableStateOf(if (currentUrl.startsWith("preset://")) "" else currentUrl)
+    }
     var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -586,7 +635,7 @@ private fun PlaylistUrlDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "По умолчанию подключён открытый спортивный каталог. Вы можете вставить ссылку на свой легальный M3U-плейлист от провайдера.",
+                    text = "По умолчанию объединён пакет «Еврофутбол + СНГ» (FIFA+, Real Madrid TV, каналы TJ/KZ/RU/BY и открытые футбольные потоки, без экстрима и мусора).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -597,6 +646,7 @@ private fun PlaylistUrlDialog(
                         error = null
                     },
                     label = { Text("HTTPS-ссылка на .m3u") },
+                    placeholder = { Text("https://example.com/playlist.m3u") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -613,10 +663,11 @@ private fun PlaylistUrlDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (!input.trim().startsWith("https://", ignoreCase = true)) {
+                    val trimmed = input.trim()
+                    if (!trimmed.startsWith("https://", ignoreCase = true)) {
                         error = "Используйте ссылку с https://"
                     } else {
-                        onSave(input.trim())
+                        onSave(trimmed)
                     }
                 }
             ) {
@@ -626,7 +677,7 @@ private fun PlaylistUrlDialog(
         dismissButton = {
             Row {
                 TextButton(onClick = onResetDefault) {
-                    Text("Сброс")
+                    Text("Еврофутбол")
                 }
                 TextButton(onClick = onDismiss) {
                     Text("Закрыть")

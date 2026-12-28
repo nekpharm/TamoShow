@@ -68,7 +68,10 @@ class PreferencesRepository(private val context: Context) {
             audioTrack = runCatching { AudioTrack.valueOf(audioName) }.getOrDefault(AudioTrack.COMMENTARY),
             customStreams = streams,
             playlistUrl = prefs[Keys.PLAYLIST_URL]
-                ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+                ?.takeIf {
+                    it.startsWith("https://", ignoreCase = true) ||
+                        it.startsWith("preset://", ignoreCase = true)
+                }
                 ?: M3uPlaylistRepository.DEFAULT_SPORTS_PLAYLIST_URL
         )
     }

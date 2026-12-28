@@ -41,24 +41,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.CustomStream
-import com.example.model.SportEvent
+import com.example.model.LiveChannel
 import com.example.ui.SportsUiState
 import com.example.ui.components.CustomStreamDialog
-import com.example.ui.components.SportEventCard
+import com.example.ui.components.EmptyFilterCard
 import com.example.ui.theme.SportTheme
 
 @Composable
 fun SavedScreen(
     uiState: SportsUiState,
-    onEventClick: (SportEvent) -> Unit,
-    onChannelClick: (com.example.model.LiveChannel) -> Unit,
+    onChannelClick: (LiveChannel) -> Unit,
     onToggleFavoriteChannel: (String) -> Unit,
     onCustomStreamClick: (CustomStream) -> Unit,
     onAddCustomStream: (String, String) -> Boolean,
     onRemoveCustomStream: (String) -> Unit,
-    onToggleFavorite: (String) -> Unit,
-    onToggleReminder: (String) -> Unit,
-    onRevealSpoiler: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showAddStreamDialog by remember { mutableStateOf(false) }
@@ -89,7 +85,7 @@ fun SavedScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Любимые каналы, матчи и свои потоки",
+                            text = "Ваши каналы и прямые ссылки",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -118,16 +114,24 @@ fun SavedScreen(
                 }
             }
 
-            if (uiState.favoriteChannels.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Избранные каналы",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+
+            if (uiState.favoriteChannels.isEmpty()) {
                 item {
-                    Text(
-                        text = "Избранные ТВ-каналы",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
+                    EmptyFilterCard(
+                        title = "Пока нет избранных каналов",
+                        description = "Нажмите закладку на любом канале в разделе «Эфир», чтобы быстро включать его здесь.",
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
-
+            } else {
                 items(uiState.favoriteChannels, key = { "fav_ch_${it.id}" }) { ch ->
                     LiveChannelRowCard(
                         channel = ch,
@@ -139,10 +143,9 @@ fun SavedScreen(
                 }
             }
 
-            // Custom Streams section
             item {
                 Text(
-                    text = "Мои видеопотоки",
+                    text = "Мои прямые потоки",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -177,12 +180,12 @@ fun SavedScreen(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "Смотрите свои легальные потоки",
+                                    text = "Добавить свой поток (HTTPS / M3U8)",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Добавьте прямую HTTPS-ссылку на MP4 или M3U8 — плеер откроет её без рекламы и всплывающих окон.",
+                                    text = "Любая прямая ссылка запустится прямо в ExoPlayer без баннеров и рекламы.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -239,66 +242,6 @@ fun SavedScreen(
                             }
                         }
                     }
-                }
-            }
-
-            // Saved favorites
-            item {
-                Text(
-                    text = "Сохранённые события",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-
-            if (uiState.favoriteEvents.isEmpty()) {
-                item {
-                    EmptyFilterCard(
-                        title = "Пока ничего не сохранено",
-                        description = "Нажмите на значок закладки у любого матча, боя или ТВ-канала.",
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-            } else {
-                items(uiState.favoriteEvents, key = { "fav_${it.id}" }) { event ->
-                    SportEventCard(
-                        event = event,
-                        isFavorite = true,
-                        isReminded = event.id in uiState.preferences.reminderIds,
-                        isScoreHidden = uiState.isScoreHidden(event),
-                        onClick = { onEventClick(event) },
-                        onToggleFavorite = { onToggleFavorite(event.id) },
-                        onToggleReminder = { onToggleReminder(event.id) },
-                        onRevealSpoiler = { onRevealSpoiler(event.id) },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-            }
-
-            // Reminders list
-            if (uiState.remindedEvents.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "Напоминания (${uiState.remindedEvents.size})",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-
-                items(uiState.remindedEvents, key = { "rem_${it.id}" }) { event ->
-                    SportEventCard(
-                        event = event,
-                        isFavorite = event.id in uiState.preferences.favoriteIds,
-                        isReminded = true,
-                        isScoreHidden = uiState.isScoreHidden(event),
-                        onClick = { onEventClick(event) },
-                        onToggleFavorite = { onToggleFavorite(event.id) },
-                        onToggleReminder = { onToggleReminder(event.id) },
-                        onRevealSpoiler = { onRevealSpoiler(event.id) },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
                 }
             }
         }
